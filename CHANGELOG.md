@@ -75,6 +75,18 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   the next steps (DKTK's `funding`). Inactive forms no longer count when matching the services
 - Dashboard: the creator filter also offers the creators of the visible drafts (own drafts, drafts of the user's
   sites)
+### Configuration
+- Needs project-manager-ui 1.1.0: `/project/back-to-review` is gone, and the UI of 1.0.x still calls it ("Back to
+  review"). Release and deploy both together
+- Nothing is required: every new variable is optional. New optional variables: `CENTRAL_APPROVAL_COMMITTEE_GROUPS`
+  (unset = no committee), `PROJECT_MANAGER_ADMIN_EMAILS`, `CENTRAL_APPROVAL_COMMITTEE_EMAILS`,
+  `BRIDGEHEADS_CONFIG_<SITE>_ADMINEMAILS` (email lists, `docs/user-lists.md`), `BRIDGEHEADS_CONFIG_<ID>_GROUP` (site
+  group, default the bridgehead id, `docs/bridgeheads.md`). Already set where needed in dktk-project-manager and
+  cce-project-manager (`develop`)
+- Check before the update: no two bridgeheads may share an explorer, focus or token manager id (the start stops),
+  and a malformed address in the email lists above stops the start too
+- Group settings may now carry the leading slash of a Keycloak path; Authentik group names work as before
+  (`DKTK_CCP_<Site>` / `DKTK_CCP_<Site>_Verwalter`). The database migrations `V005` and `V006` run by themselves
 
 ## [1.0.1] - 2026-11-21
 Hotfix without code changes: the image is rebuilt on the patched JDK.
