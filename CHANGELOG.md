@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
+
+## [1.1.0] - 2026-12-03
 ### Added
 - Role central approval committee (`CENTRAL_APPROVAL_COMMITTEE_GROUPS`, unset = nobody): sees every request except
   the drafts of others (read only: form, documents, sites; not the notifications, too much noise - its messages will
