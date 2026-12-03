@@ -17,11 +17,15 @@ public class GroupToRoleMapper {
     /**
      * Optional comma-separated identity-provider groups granting RESEARCHER access
      * independently of any registered bridgehead. Empty by default; matching is
-     * exact and case-sensitive, ignoring whitespace and a leading Keycloak slash.
+     * exact and case-sensitive, ignoring whitespace and a leading slash ({@link GroupNames}).
      * This does not grant bridgehead membership or administrative privileges.
      */
     @Value(ProjectManagerConst.RESEARCHER_GROUPS_SV)
     private List<String> researcherGroups = List.of();
+
+    // Comma-separated groups of the central approval committee (exact match, leading slash ignored); empty = nobody
+    @Value(ProjectManagerConst.CENTRAL_APPROVAL_COMMITTEE_GROUPS_SV)
+    private List<String> centralApprovalCommitteeGroups = List.of();
 
     @Value(ProjectManagerConst.BK_USER_GROUP_PREFIX_SV)
     private String bridgeheadUserGroupPrefix;
@@ -52,17 +56,22 @@ public class GroupToRoleMapper {
     }
 
     public OrganisationRole getRoleFromGroup(String group, UserOrganisationRoles userOrganisationRoles) {
-        group = removeSlashFromStart(group);
+        group = GroupNames.normalize(group);
         OrganisationRole organisationRole = groupToRoleMapCache.get(group);
         if (organisationRole == null) {
-            if (group.startsWith(bridgeheadUserGroupPrefix) && group.endsWith(bridgeheadUserGroupSuffix)) {
+            if (group.startsWith(userPrefix()) && group.endsWith(bridgeheadUserGroupSuffix)) {
                 organisationRole = OrganisationRole.RESEARCHER;
             }
-            if (group.startsWith(bridgeheadAdminGroupPrefix) && group.endsWith(bridgeheadAdminGroupSuffix)) {
-                if (organisationRole != null && isAdminOverUser())
+            if (group.startsWith(adminPrefix()) && group.endsWith(bridgeheadAdminGroupSuffix)) {
+                // An admin group that does not match the user pattern (suffixes /user and /admin) is an admin group; one
+                // that matches both (DKTK_CCP_Berlin_Verwalter with user prefix DKTK_CCP_ and an empty user suffix) is
+                // one when the admin pattern is the longer one.
+                if (organisationRole == null || isAdminOverUser())
                     organisationRole = OrganisationRole.BRIDGEHEAD_ADMIN;
             } else if (projectManagerAdminGroups.contains(group)) {
                 organisationRole = OrganisationRole.PROJECT_MANAGER_ADMIN;
+            } else if (centralApprovalCommitteeGroups.stream().map(GroupNames::normalize).anyMatch(group::equals)) {
+                organisationRole = OrganisationRole.CENTRAL_APPROVAL_COMMITTEE;
             }
             if (organisationRole != null) {
                 groupToRoleMapCache.put(group, organisationRole);
@@ -71,9 +80,8 @@ public class GroupToRoleMapper {
         organisationRole = addBridgheadToUserInfoAndFilterOrganisationRole(group, organisationRole, userOrganisationRoles);
         final String normalizedGroup = group;
         boolean globalResearcher = researcherGroups.stream()
-                .map(String::trim)
+                .map(GroupNames::normalize)
                 .filter(value -> !value.isEmpty())
-                .map(this::removeSlashFromStart)
                 .anyMatch(normalizedGroup::equals);
         if (globalResearcher) {
             userOrganisationRoles.addRoleNotDependentOnBridgehead(OrganisationRole.RESEARCHER);
@@ -83,37 +91,45 @@ public class GroupToRoleMapper {
         return organisationRole;
     }
 
+    // The group names a site (BRIDGEHEADS_CONFIG_<ID>_GROUP, default the bridgehead id): the role goes to every
+    // registered bridgehead of the site, e.g. the group dresden to dresden and dresden-test.
     private OrganisationRole addBridgheadToUserInfoAndFilterOrganisationRole(String group, OrganisationRole organisationRole, UserOrganisationRoles userOrganisationRoles) {
         if (organisationRole != null) {
-            String bridgehead = switch (organisationRole) {
-                case RESEARCHER -> extractBridgehead(bridgeheadUserGroupPrefix, bridgeheadUserGroupSuffix, group);
-                case BRIDGEHEAD_ADMIN ->
-                        extractBridgehead(bridgeheadAdminGroupPrefix, bridgeheadAdminGroupSuffix, group);
+            String siteGroup = switch (organisationRole) {
+                case RESEARCHER -> extractSiteGroup(userPrefix(), bridgeheadUserGroupSuffix, group);
+                case BRIDGEHEAD_ADMIN -> extractSiteGroup(adminPrefix(), bridgeheadAdminGroupSuffix, group);
                 default -> null;
             };
-            if (bridgehead == null) {
+            if (siteGroup == null) {
                 userOrganisationRoles.addRoleNotDependentOnBridgehead(organisationRole);
-            } else if (bridgeheadsConfiguration.isRegisteredBridgehead(bridgehead)) {
-                userOrganisationRoles.addBridgeheadRole(bridgehead, organisationRole);
             } else {
-                organisationRole = null;
+                List<String> bridgeheads = bridgeheadsConfiguration.getBridgeheadsForGroup(siteGroup);
+                final OrganisationRole role = organisationRole;
+                bridgeheads.forEach(bridgehead -> userOrganisationRoles.addBridgeheadRole(bridgehead, role));
+                if (bridgeheads.isEmpty()) {
+                    organisationRole = null;
+                }
             }
         }
         return organisationRole;
     }
 
-    private String extractBridgehead(String prefix, String suffix, String group) {
+    private String extractSiteGroup(String prefix, String suffix, String group) {
         return ((!suffix.isEmpty()) ? group.substring(prefix.length(), group.indexOf(suffix)) : group.substring(prefix.length())).toLowerCase();
     }
 
-    // Important for Keycloak configuration of the groups
-    private String removeSlashFromStart(String group) {
-        return (group.startsWith("/")) ? group.substring(1) : group;
+    // Prefixes are compared like the groups of the token (without a leading slash); suffixes as configured.
+    private String userPrefix() {
+        return GroupNames.normalize(bridgeheadUserGroupPrefix);
+    }
+
+    private String adminPrefix() {
+        return GroupNames.normalize(bridgeheadAdminGroupPrefix);
     }
 
     private boolean isAdminOverUser() { // TODO: This logic works with the current configuration of DKTK. Please change it with something more reasonable. (@The stressed developer)
         if (adminOverUser == null) {
-            adminOverUser = (bridgeheadUserGroupPrefix + bridgeheadUserGroupSuffix).length() < (bridgeheadAdminGroupPrefix + bridgeheadAdminGroupSuffix).length();
+            adminOverUser = (userPrefix() + bridgeheadUserGroupSuffix).length() < (adminPrefix() + bridgeheadAdminGroupSuffix).length();
         }
         return adminOverUser;
     }
