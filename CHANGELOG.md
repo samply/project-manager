@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
+### Fixed
+- In the site approval (LOCAL_APPROVAL) the request's PDF could not be generated and the form titles, their order
+  and the selected forms were not available: these five actions now allow that state too.
 
 ## [1.1.0] - 2026-12-03
 ### Added
