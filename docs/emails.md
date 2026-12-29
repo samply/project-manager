@@ -52,13 +52,18 @@ notification). A deployment chooses its emails by configuring their templates. S
   `_EMAILADDRESS`. They are not users: their template role is `BRIDGEHEAD_APPROVAL_CONTACT` (only for emails, never
   for permissions) and `<email-to-name/>` is the configured name in the default language.
 
-### One person, several roles
+### One email per person and action
 
-A user can be a recipient several times in one action (e.g. project manager admin and committee member, or creator
-and site admin). Each role can have its own template, so one action can mean different texts for the same person:
-those are all sent. Only emails that would be identical are merged: same address, same type, same template file,
-same subject and same site. Of those, one is sent (with the first role in time order, `ProjectRolesUtils`). This
-applies across all `@EmailSender` annotations of the endpoint.
+A user can be a recipient several times in one action: with several roles (e.g. creator and project manager admin),
+several sites or several email types. They get **one** email: it says that something happened in the request, and in
+the project manager they see everything they have to do. This applies across all `@EmailSender` annotations of the
+endpoint; addresses are compared without case.
+
+Which text is sent: only roles with a template count; of those, the first in time order (`ProjectRolesUtils`: final
+user, pilot, developer, creator, bridgehead admin, project manager admin, committee), then the first site by name.
+
+Exception: approval contacts have no access to the project manager, so they get one email per site (unless the same
+address also gets an email as a user).
 
 ## Emails by project state
 
