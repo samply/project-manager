@@ -140,6 +140,23 @@ public class EmailSenderAspect {
 
     // An email to send: the recipient and its type
     private record Email(EmailRecipient recipient, EmailTemplateType type) {
+
+        private String address() {
+            return EmailUtils.normalize(recipient.getEmail());
+        }
+
+        private String site() {
+            return recipient.getBridgehead().map(ProjectBridgehead::getBridgehead).orElse("");
+        }
+
+        private boolean isApprovalContact() {
+            return recipient.getRole() == ProjectRole.BRIDGEHEAD_APPROVAL_CONTACT;
+        }
+
+        // One per person; approval contacts have no access to the project manager, so they get one per site
+        private String key() {
+            return isApprovalContact() ? address() + " " + site() : address();
+        }
     }
 
     private void sendEmail(ProceedingJoinPoint joinPoint, boolean isSingleEmailSender, boolean ifError) {
@@ -157,22 +174,31 @@ public class EmailSenderAspect {
                 addEmailsFromEmailSenders(joinPoint, fetchEmailSenders(joinPoint), emails);
             }
         }
-        removeIdenticalEmails(emails).forEach(email -> sendEmail(email.recipient(), email::type));
+        keepOneEmailPerPerson(emails).forEach(email -> sendEmail(email.recipient(), email::type));
     }
 
-    // A user with several roles (e.g. project manager admin and committee member) gets an email once per text: emails to
-    // the same address (compared normalized) are only merged when they use the same template (type, template, subject and bridgehead).
-    // Different templates mean different texts, so they are all sent. The first role in time order is kept.
-    private Collection<Email> removeIdenticalEmails(List<Email> emails) {
-        Map<List<Object>, Email> result = new LinkedHashMap<>();
-        ProjectRolesUtils.orderCollectionInDescendentTime(emails, email -> email.recipient().getRole())
-                .forEach(email -> result.putIfAbsent(Arrays.asList(
-                        EmailUtils.normalize(email.recipient().getEmail()),
-                        email.type(),
-                        email.recipient().getBridgehead().map(ProjectBridgehead::getBridgehead),
-                        emailTemplates.getTemplateAndSubject(email.type(), email.recipient().getRole(),
-                                email.recipient().getBridgehead().map(ProjectBridgehead::getBridgehead))), email));
+    // One email per person and action, also with several roles, sites or email types: in the request they see everything
+    // they have to do.
+    private Collection<Email> keepOneEmailPerPerson(List<Email> emails) {
+        Map<String, Email> result = new LinkedHashMap<>();
+        emails.stream()
+                .sorted(emailPriority())
+                .filter(email -> !result.containsKey(email.address()))
+                .forEach(email -> result.putIfAbsent(email.key(), email));
         return result.values();
+    }
+
+    // Emails without a template are not sent, so they come last; then the first role in time order
+    private Comparator<Email> emailPriority() {
+        return Comparator.comparing((Email email) -> !hasTemplate(email))
+                .thenComparing(email -> email.recipient().getRole(), ProjectRolesUtils::compare)
+                .thenComparing(Email::isApprovalContact)
+                .thenComparing(Email::site);
+    }
+
+    private boolean hasTemplate(Email email) {
+        return emailTemplates.getTemplateAndSubject(email.type(), email.recipient().getRole(),
+                email.recipient().getBridgehead().map(ProjectBridgehead::getBridgehead)).isPresent();
     }
 
     private void addEmailsFromEmailSenders(ProceedingJoinPoint joinPoint, Optional<EmailSenders> emailSendersOptional,

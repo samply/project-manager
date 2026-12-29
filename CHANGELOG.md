@@ -5,6 +5,10 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
+### Changed
+- One email per person and action: someone who is a recipient several times (several roles, sites or email types) gets
+  only one email, also when the templates differ; before, only emails with the same template were merged. Approval
+  contacts still get one per site (`docs/emails.md`; ops plan P73)
 ### Fixed
 - In the site approval (LOCAL_APPROVAL) the request's PDF could not be generated and the form titles, their order
   and the selected forms were not available: these five actions now allow that state too.
