@@ -9,6 +9,7 @@ import de.samply.frontend.dto.DtoFactory;
 import de.samply.frontend.dto.Form;
 import de.samply.frontend.dto.FormField;
 import de.samply.project.DtoProjectService;
+import de.samply.modules.OptionalModules;
 import de.samply.project.ProjectBridgeheadUserService;
 import de.samply.project.state.ProjectState;
 import de.samply.user.UserService;
@@ -94,7 +95,8 @@ class DtoFormServiceConditionalInfoTest {
                 new FormTemplateConfig(new ExistingDirectory(templateMetadataDirectory), "en"),
                 "en",
                 mock(ProjectBridgeheadUserService.class),
-                mock(FormValueDisplayService.class));
+                mock(FormValueDisplayService.class),
+                mock(OptionalModules.class));
         service = new DtoFormService(formService, dtoFactory, formConfig, mock(DtoProjectService.class),
                 new FormFieldConditionEvaluator(formConfig));
         project.setState(ProjectState.DRAFT);

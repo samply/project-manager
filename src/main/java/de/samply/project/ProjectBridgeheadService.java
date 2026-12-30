@@ -8,6 +8,7 @@ import de.samply.db.repository.ProjectBridgeheadRepository;
 import de.samply.db.repository.ProjectBridgeheadUserRepository;
 import de.samply.notification.NotificationService;
 import de.samply.notification.OperationType;
+import de.samply.project.state.LocalApprovalState;
 import de.samply.project.state.ProjectBridgeheadState;
 import de.samply.project.state.ProjectState;
 import de.samply.project.state.UserProjectState;
@@ -66,6 +67,14 @@ public class ProjectBridgeheadService {
         setModifiedAtAndSaveBridgehead(bridgehead);
         this.notificationService.createNotification(project, bridgehead.getBridgehead(), sessionUser.getEmail(), OperationType.CHANGE_PROJECT_STATE,
                 "Set project bridgehead state to " + state, null, null);
+    }
+
+    public void changeLocalApprovalState(@NotNull Project project, @NotNull ProjectBridgehead bridgehead, @NotNull LocalApprovalState state) throws ProjectBridgeheadServiceException {
+        LocalApprovalState oldState = bridgehead.getLocalApprovalState();
+        bridgehead.setLocalApprovalState(state);
+        setModifiedAtAndSaveBridgehead(bridgehead);
+        this.notificationService.createNotification(project, bridgehead.getBridgehead(), sessionUser.getEmail(), OperationType.CHANGE_LOCAL_APPROVAL_STATE,
+                "Change local approval from " + oldState + " to " + state, null, null);
     }
 
     public Optional<ProjectBridgehead> fetchProjectBridgehead(String projectCode, String bridgehead) throws ProjectBridgeheadServiceException {

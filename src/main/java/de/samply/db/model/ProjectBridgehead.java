@@ -2,6 +2,7 @@ package de.samply.db.model;
 
 
 import de.samply.project.ProjectType;
+import de.samply.project.state.LocalApprovalState;
 import de.samply.project.state.ProjectBridgeheadState;
 import de.samply.project.state.UserProjectState;
 import de.samply.query.QueryState;
@@ -48,6 +49,10 @@ public class ProjectBridgehead {
     @Column(name = "creator_results_state", nullable = false)
     @Enumerated(EnumType.STRING)
     private UserProjectState creatorResultsState = UserProjectState.CREATED;
+
+    @Column(name = "local_approval_state", nullable = false)
+    @Enumerated(EnumType.STRING)
+    private LocalApprovalState localApprovalState = LocalApprovalState.CREATED;
 
     @OneToMany(mappedBy = "projectBridgehead",
             cascade = CascadeType.ALL,

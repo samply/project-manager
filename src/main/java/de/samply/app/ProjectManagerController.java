@@ -41,6 +41,7 @@ import de.samply.notification.NotificationService;
 import de.samply.project.*;
 import de.samply.project.event.ProjectEventActionsException;
 import de.samply.project.event.ProjectEventService;
+import de.samply.project.state.LocalApprovalState;
 import de.samply.project.state.ProjectBridgeheadState;
 import de.samply.project.state.ProjectState;
 import de.samply.project.state.UserProjectState;
@@ -123,6 +124,7 @@ public class ProjectManagerController {
     private final DisplayFormatService displayFormatService;
     private final ActionsBatchService actionsBatchService;
     private final OptionalModules optionalModules;
+    private final LocalApprovalService localApprovalService;
     private final ConfiguredUserLists configuredUserLists;
     private final MailingBlacklistFileImporter mailingBlacklistFileImporter;
 
@@ -155,6 +157,7 @@ public class ProjectManagerController {
                                     DisplayFormatService displayFormatService,
                                     ActionsBatchService actionsBatchService,
                                     OptionalModules optionalModules,
+                                    LocalApprovalService localApprovalService,
                                     ConfiguredUserLists configuredUserLists,
                                     MailingBlacklistFileImporter mailingBlacklistFileImporter) {
         this.projectEventService = projectEventService;
@@ -186,6 +189,7 @@ public class ProjectManagerController {
         this.displayFormatService = displayFormatService;
         this.actionsBatchService = actionsBatchService;
         this.optionalModules = optionalModules;
+        this.localApprovalService = localApprovalService;
         this.configuredUserLists = configuredUserLists;
         this.mailingBlacklistFileImporter = mailingBlacklistFileImporter;
     }
@@ -2163,7 +2167,7 @@ public class ProjectManagerController {
         return existsProjectDocument(project, Optional.of(bridgehead), DocumentType.VOTUM);
     }
 
-    // Local approval: one document per bridgehead (no "all bridgeheads"), uploaded in LOCAL_APPROVAL or FINAL
+    // Local approval: the decision of each bridgehead, with its document (optional, except for the applicant)
     @RequiresModule(OptionalModule.LOCAL_APPROVAL)
     @RoleConstraints(projectRoles = {ProjectRole.CREATOR, ProjectRole.BRIDGEHEAD_ADMIN,
             ProjectRole.PROJECT_MANAGER_ADMIN})
@@ -2175,6 +2179,51 @@ public class ProjectManagerController {
     @EmailSender(templateType = EmailTemplateType.NEW_LOCAL_APPROVAL_FINAL, projectStates = {ProjectState.FINAL},
             recipients = {EmailRecipientType.CREATOR, EmailRecipientType.BRIDGEHEAD_ADMIN,
                     EmailRecipientType.PROJECT_MANAGER_ADMIN})
+    @FrontendSiteModule(site = ProjectManagerConst.PROJECT_VIEW_SITE, module = ProjectManagerConst.PROJECT_DOCUMENTS_MODULE)
+    @FrontendAction(action = ProjectManagerConst.ACCEPT_LOCAL_APPROVAL_ACTION)
+    @CacheCategory(CacheResource.MUTATION_RESPONSES)
+    @PostMapping(value = ProjectManagerConst.ACCEPT_LOCAL_APPROVAL)
+    public ResponseEntity acceptLocalApproval(
+            @ProjectCode @RequestVariable(name = ProjectManagerConst.PROJECT_CODE) Project project,
+            @Bridgehead @RequestVariable(name = ProjectManagerConst.BRIDGEHEAD) ProjectBridgehead bridgehead,
+            @RequestVariable(name = ProjectManagerConst.LABEL, required = false) String label,
+            @RequestParameter(name = ProjectManagerConst.DOCUMENT, required = false) MultipartFile document
+    ) {
+        return decideLocalApproval(project, bridgehead, LocalApprovalState.ACCEPTED, document, label);
+    }
+
+    @RequiresModule(OptionalModule.LOCAL_APPROVAL)
+    @RoleConstraints(projectRoles = {ProjectRole.CREATOR, ProjectRole.BRIDGEHEAD_ADMIN,
+            ProjectRole.PROJECT_MANAGER_ADMIN})
+    @StateConstraints(projectStates = {ProjectState.LOCAL_APPROVAL, ProjectState.FINAL})
+    @EmailSender(templateType = EmailTemplateType.LOCAL_APPROVAL_REJECTED, recipients = {EmailRecipientType.CREATOR,
+            EmailRecipientType.BRIDGEHEAD_ADMIN, EmailRecipientType.PROJECT_MANAGER_ADMIN})
+    @FrontendSiteModule(site = ProjectManagerConst.PROJECT_VIEW_SITE, module = ProjectManagerConst.PROJECT_DOCUMENTS_MODULE)
+    @FrontendAction(action = ProjectManagerConst.REJECT_LOCAL_APPROVAL_ACTION)
+    @CacheCategory(CacheResource.MUTATION_RESPONSES)
+    @PostMapping(value = ProjectManagerConst.REJECT_LOCAL_APPROVAL)
+    public ResponseEntity rejectLocalApproval(
+            @ProjectCode @RequestVariable(name = ProjectManagerConst.PROJECT_CODE) Project project,
+            @Bridgehead @RequestVariable(name = ProjectManagerConst.BRIDGEHEAD) ProjectBridgehead bridgehead,
+            @RequestVariable(name = ProjectManagerConst.LABEL, required = false) String label,
+            @RequestParameter(name = ProjectManagerConst.DOCUMENT, required = false) MultipartFile document
+    ) {
+        return decideLocalApproval(project, bridgehead, LocalApprovalState.REJECTED, document, label);
+    }
+
+    private ResponseEntity decideLocalApproval(Project project, ProjectBridgehead bridgehead, LocalApprovalState state,
+                                               MultipartFile document, String label) {
+        if (localApprovalService.isDocumentMissing(project, bridgehead, document)) {
+            return ResponseEntity.badRequest().body(ProjectManagerConst.LOCAL_APPROVAL_DOCUMENT_REQUIRED);
+        }
+        return convertToResponseEntity(() -> localApprovalService.decide(project, bridgehead, state, document, label));
+    }
+
+    // Adds a document to the decision of a bridgehead, without changing it (no email)
+    @RequiresModule(OptionalModule.LOCAL_APPROVAL)
+    @RoleConstraints(projectRoles = {ProjectRole.CREATOR, ProjectRole.BRIDGEHEAD_ADMIN,
+            ProjectRole.PROJECT_MANAGER_ADMIN})
+    @StateConstraints(projectStates = {ProjectState.LOCAL_APPROVAL, ProjectState.FINAL})
     @FrontendSiteModule(site = ProjectManagerConst.PROJECT_VIEW_SITE, module = ProjectManagerConst.PROJECT_DOCUMENTS_MODULE)
     @FrontendAction(action = ProjectManagerConst.UPLOAD_LOCAL_APPROVAL_ACTION)
     @CacheCategory(CacheResource.MUTATION_RESPONSES)
@@ -2457,7 +2506,8 @@ public class ProjectManagerController {
 
     @RoleConstraints(projectRoles = {ProjectRole.BRIDGEHEAD_ADMIN})
     @StateConstraints(projectStates = {ProjectState.DEVELOP, ProjectState.PILOT, ProjectState.FINAL},
-            queryStates = {QueryState.CREATED, QueryState.ERROR, QueryState.FINISHED})
+            queryStates = {QueryState.CREATED, QueryState.ERROR, QueryState.FINISHED},
+            localApprovalStates = {LocalApprovalState.CREATED, LocalApprovalState.ACCEPTED})
     @FrontendSiteModule(site = ProjectManagerConst.PROJECT_VIEW_SITE, module = ProjectManagerConst.EXPORT_MODULE)
     @FrontendAction(action = ProjectManagerConst.SAVE_QUERY_IN_BRIDGEHEAD_ACTION)
     @CacheCategory(CacheResource.MUTATION_RESPONSES)
@@ -2480,7 +2530,8 @@ public class ProjectManagerController {
     @RequiresModule(OptionalModule.EXTERNAL_EXECUTION)
     @RoleConstraints(projectRoles = {ProjectRole.BRIDGEHEAD_ADMIN})
     @StateConstraints(projectStates = {ProjectState.DEVELOP, ProjectState.PILOT, ProjectState.FINAL},
-            queryStates = {QueryState.CREATED, QueryState.ERROR, QueryState.FINISHED})
+            queryStates = {QueryState.CREATED, QueryState.ERROR, QueryState.FINISHED},
+            localApprovalStates = {LocalApprovalState.CREATED, LocalApprovalState.ACCEPTED})
     @FrontendSiteModule(site = ProjectManagerConst.PROJECT_VIEW_SITE, module = ProjectManagerConst.EXPORT_MODULE)
     @FrontendAction(action = ProjectManagerConst.SAVE_AND_EXECUTE_QUERY_IN_BRIDGEHEAD_ACTION)
     @CacheCategory(CacheResource.MUTATION_RESPONSES)

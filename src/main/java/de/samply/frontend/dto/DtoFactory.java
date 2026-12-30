@@ -8,6 +8,8 @@ import de.samply.form.core.*;
 import de.samply.form.core.model.*;
 import de.samply.form.template.config.FormTemplateConfig;
 import de.samply.form.template.config.FormTemplateMetadata;
+import de.samply.modules.OptionalModule;
+import de.samply.modules.OptionalModules;
 import de.samply.project.ProjectBridgeheadUserService;
 import de.samply.project.ProjectType;
 import de.samply.project.state.ProjectBridgeheadState;
@@ -38,6 +40,7 @@ public class DtoFactory {
     private final FormConfig formConfig;
     private final FormTemplateConfig formTemplateConfig;
     private final FormValueDisplayService formValueDisplayService;
+    private final OptionalModules optionalModules;
     private final String defaultLanguage;
 
     // Services
@@ -52,7 +55,8 @@ public class DtoFactory {
                       FormTemplateConfig formTemplateConfig,
                       @Value(ProjectManagerConst.DEFAULT_LANGUAGE_SV) String defaultLanguage,
                       ProjectBridgeheadUserService projectBridgeheadUserService,
-                      FormValueDisplayService formValueDisplayService) {
+                      FormValueDisplayService formValueDisplayService,
+                      OptionalModules optionalModules) {
         this.bridgeheadsConfiguration = bridgeheadsConfiguration;
         this.userService = userService;
         this.projectBridgeheadUserService = projectBridgeheadUserService;
@@ -60,6 +64,7 @@ public class DtoFactory {
         this.formConfig = formConfig;
         this.formTemplateConfig = formTemplateConfig;
         this.formValueDisplayService = formValueDisplayService;
+        this.optionalModules = optionalModules;
         this.defaultLanguage = LanguageUtils.normalize(defaultLanguage);
     }
 
@@ -200,7 +205,8 @@ public class DtoFactory {
                                 execution.getQueryOutput().getProjectType(),
                                 execution.getQueryState()))
                         .collect(Collectors.toSet()).toArray(ProjectBridgeheadExecution[]::new),
-                projectBridgehead.getCreatorResultsState()
+                projectBridgehead.getCreatorResultsState(),
+                optionalModules.isEnabled(OptionalModule.LOCAL_APPROVAL) ? projectBridgehead.getLocalApprovalState() : null
         );
     }
 

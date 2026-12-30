@@ -11,6 +11,7 @@ import de.samply.form.core.FormService;
 import de.samply.form.core.FormValueDisplayService;
 import de.samply.form.core.model.DataType;
 import de.samply.form.template.config.FormTemplateConfig;
+import de.samply.modules.OptionalModules;
 import de.samply.project.ProjectBridgeheadUserService;
 import de.samply.user.UserService;
 import de.samply.utils.directory.ExistingDirectory;
@@ -268,7 +269,8 @@ class DtoFactoryTemporalDisplayTest {
                 new FormTemplateConfig(new ExistingDirectory(templateDirectory), "en"),
                 "en",
                 mock(ProjectBridgeheadUserService.class),
-                new FormValueDisplayService(formatService));
+                new FormValueDisplayService(formatService),
+                mock(OptionalModules.class));
     }
 
     private FormField convertDate(DtoFactory factory, FormConfig formConfig, String language) {

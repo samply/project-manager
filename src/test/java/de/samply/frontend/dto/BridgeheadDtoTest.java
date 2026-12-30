@@ -1,6 +1,7 @@
 package de.samply.frontend.dto;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import de.samply.project.state.LocalApprovalState;
 import de.samply.project.state.ProjectBridgeheadState;
 import de.samply.project.state.UserProjectState;
 import org.junit.jupiter.api.Test;
@@ -33,13 +34,15 @@ class BridgeheadDtoTest {
                 ProjectBridgeheadState.ACCEPTED,
                 Instant.parse("2026-01-01T00:00:00Z"),
                 new ProjectBridgeheadExecution[0],
-                UserProjectState.ACCEPTED);
+                UserProjectState.ACCEPTED,
+                LocalApprovalState.REJECTED);
 
         String json = objectMapper.writeValueAsString(projectBridgehead);
 
         assertThat(json).contains("\"bridgehead\":\"master\"");
         assertThat(json).contains("\"humanReadable\":\"MASTER\"");
         assertThat(json).contains("\"contacts\"");
+        assertThat(json).contains("\"localApprovalState\":\"REJECTED\"");
         assertThat(json).contains("\"name\":\"Master team\"");
         assertThat(json).contains("\"description\":\"English description\"");
         assertThat(json).contains("\"emailAddress\":\"master@example.org\"");

@@ -54,6 +54,8 @@ public class ProjectManagerConst {
     public final static String FETCH_QUERY_FORMATS_ACTION = "FETCH_QUERY_FORMATS";
     public final static String FETCH_OUTPUT_FORMATS_ACTION = "FETCH_OUTPUT_FORMATS";
     public final static String UPLOAD_VOTUM_ACTION = "UPLOAD_VOTUM";
+    public final static String ACCEPT_LOCAL_APPROVAL_ACTION = "ACCEPT_LOCAL_APPROVAL";
+    public final static String REJECT_LOCAL_APPROVAL_ACTION = "REJECT_LOCAL_APPROVAL";
     public final static String UPLOAD_LOCAL_APPROVAL_ACTION = "UPLOAD_LOCAL_APPROVAL";
     public final static String DOWNLOAD_LOCAL_APPROVAL_ACTION = "DOWNLOAD_LOCAL_APPROVAL";
     public final static String FETCH_LOCAL_APPROVAL_DESCRIPTION_ACTION = "FETCH_LOCAL_APPROVAL_DESCRIPTION";
@@ -240,6 +242,8 @@ public class ProjectManagerConst {
     public final static String CREATE_QUERY = "/query";
     public final static String FETCH_PROJECT_TYPES = "/project/types";
     public final static String UPLOAD_VOTUM = "/votum/upload";
+    public final static String ACCEPT_LOCAL_APPROVAL = "/local-approval/accept";
+    public final static String REJECT_LOCAL_APPROVAL = "/local-approval/reject";
     public final static String UPLOAD_LOCAL_APPROVAL = "/local-approval/upload";
     public final static String DOWNLOAD_LOCAL_APPROVAL = "/local-approval/download";
     public final static String FETCH_LOCAL_APPROVAL_DESCRIPTION = "/local-approval/description";
@@ -505,6 +509,7 @@ public class ProjectManagerConst {
     public final static String TOKEN_MANAGER_URL = "TOKEN_MANAGER_URL";
     public final static String ENABLE_EMAILS = "ENABLE_EMAILS";
     public final static String ENABLE_EXTERNAL_EXECUTION = "ENABLE_EXTERNAL_EXECUTION";
+    public final static String LOCAL_APPROVAL_DOCUMENT_REQUIRED = "The applicant has to add the document of the local approval";
     public final static String ENABLE_LOCAL_APPROVAL = "ENABLE_LOCAL_APPROVAL";
     public final static String EMAILS_TEST_LOG = "EMAILS_TEST_LOG";
     public final static String MAILING_BLACK_LIST_FILE_PATH = "MAILING_BLACK_LIST_FILE_PATH";

@@ -1,5 +1,6 @@
 package de.samply.annotations;
 
+import de.samply.project.state.LocalApprovalState;
 import de.samply.project.state.ProjectBridgeheadState;
 import de.samply.project.state.ProjectState;
 import de.samply.project.state.UserProjectState;
@@ -18,4 +19,6 @@ public @interface StateConstraints {
     ProjectBridgeheadState[] projectBridgeheadStates() default {};
     QueryState[] queryStates() default {};
     UserProjectState[] userProjectStates() default {};
+    // Only checked with the module LOCAL_APPROVAL (ENABLE_LOCAL_APPROVAL)
+    LocalApprovalState[] localApprovalStates() default {};
 }

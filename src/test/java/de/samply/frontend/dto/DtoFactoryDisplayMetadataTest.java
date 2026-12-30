@@ -9,6 +9,7 @@ import de.samply.form.core.FormValueDisplayService;
 import de.samply.form.core.model.FormFieldConfig;
 import de.samply.form.core.model.FormFieldType;
 import de.samply.form.template.config.FormTemplateConfig;
+import de.samply.modules.OptionalModules;
 import de.samply.project.ProjectBridgeheadUserService;
 import de.samply.project.state.ProjectState;
 import de.samply.user.UserService;
@@ -99,7 +100,8 @@ class DtoFactoryDisplayMetadataTest {
                 new FormTemplateConfig(new ExistingDirectory(templateMetadataDirectory), "en"),
                 "en",
                 mock(ProjectBridgeheadUserService.class),
-                mock(FormValueDisplayService.class));
+                mock(FormValueDisplayService.class),
+                mock(OptionalModules.class));
         FormFieldConfig fieldConfig = formConfig.fetchFormFieldConfig("patient", "status");
 
         Form draftForm = factory.convertForm("patient", Optional.of("en"), ProjectState.DRAFT);
@@ -187,7 +189,8 @@ class DtoFactoryDisplayMetadataTest {
                 new FormTemplateConfig(new ExistingDirectory(templateMetadataDirectory), "en"),
                 "en",
                 mock(ProjectBridgeheadUserService.class),
-                mock(FormValueDisplayService.class));
+                mock(FormValueDisplayService.class),
+                mock(OptionalModules.class));
 
         FormField field = factory.convert(
                 "project",
@@ -260,7 +263,8 @@ class DtoFactoryDisplayMetadataTest {
                 new FormTemplateConfig(new ExistingDirectory(templateMetadataDirectory), "en"),
                 "en",
                 mock(ProjectBridgeheadUserService.class),
-                formValueDisplayService);
+                formValueDisplayService,
+                mock(OptionalModules.class));
 
         FormField noDataType = factory.convert(
                 "project", formConfig.fetchFormFieldConfig("project", "PROJECT_TITLE"),

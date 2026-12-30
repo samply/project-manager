@@ -1,6 +1,7 @@
 package de.samply.frontend.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import de.samply.project.state.LocalApprovalState;
 import de.samply.project.state.ProjectBridgeheadState;
 import de.samply.project.state.UserProjectState;
 import lombok.EqualsAndHashCode;
@@ -21,12 +22,14 @@ public class ProjectBridgehead extends Bridgehead {
     private final Instant modifiedAt;
     private final ProjectBridgeheadExecution[] executions;
     private final UserProjectState creatorState;
+    // null without the module LOCAL_APPROVAL
+    private final LocalApprovalState localApprovalState;
 
     public ProjectBridgehead(String projectCode, String bridgehead, String humanReadable,
                              BridgeheadContact[] contacts, BridgeheadContact[] approvalContacts,
                              ProjectBridgeheadState state,
                              Instant modifiedAt, ProjectBridgeheadExecution[] executions,
-                             UserProjectState creatorState) {
+                             UserProjectState creatorState, LocalApprovalState localApprovalState) {
         super(bridgehead, humanReadable, contacts);
         this.projectCode = projectCode;
         this.approvalContacts = approvalContacts;
@@ -34,5 +37,6 @@ public class ProjectBridgehead extends Bridgehead {
         this.modifiedAt = modifiedAt;
         this.executions = executions;
         this.creatorState = creatorState;
+        this.localApprovalState = localApprovalState;
     }
 }

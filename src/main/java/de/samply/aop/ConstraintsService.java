@@ -7,8 +7,10 @@ import de.samply.annotations.StateConstraints;
 import de.samply.db.model.Project;
 import de.samply.db.model.ProjectBridgehead;
 import de.samply.db.model.ProjectBridgeheadUser;
+import de.samply.modules.OptionalModule;
 import de.samply.modules.OptionalModules;
 import de.samply.project.ProjectBridgeheadUserService;
+import de.samply.project.state.LocalApprovalState;
 import de.samply.project.state.ProjectBridgeheadState;
 import de.samply.project.state.ProjectState;
 import de.samply.project.state.UserProjectState;
@@ -24,6 +26,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 
 import java.lang.reflect.Method;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -124,6 +127,9 @@ public class ConstraintsService {
                     return Optional.of(ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).build());
                 }
             }
+            if (!hasLocalApprovalState(stateConstraints.get(), bridgehead)) {
+                return Optional.of(ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).build());
+            }
             if (stateConstraints.get().projectBridgeheadStates().length > 0 || stateConstraints.get().queryStates().length > 0 || stateConstraints.get().userProjectStates().length > 0) {
                 if (bridgehead.isEmpty()) {
                     return Optional.of(ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).build());
@@ -172,6 +178,13 @@ public class ConstraintsService {
             }
         }
         return Optional.empty();
+    }
+
+    // Without the module LOCAL_APPROVAL, a decision stored before does not count
+    private boolean hasLocalApprovalState(StateConstraints stateConstraints, Optional<ProjectBridgehead> bridgehead) {
+        List<LocalApprovalState> states = Arrays.asList(stateConstraints.localApprovalStates());
+        return states.isEmpty() || !optionalModules.isEnabled(OptionalModule.LOCAL_APPROVAL)
+                || bridgehead.map(ProjectBridgehead::getLocalApprovalState).filter(states::contains).isPresent();
     }
 
     /** An endpoint of an optional module ({@link RequiresModule}) is refused while the module is disabled. */

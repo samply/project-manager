@@ -68,7 +68,7 @@ address also gets an email as a user).
 ## Emails by project state
 
 `@EmailSender(projectStates = {...})` sends the email only when the request is in one of these states after the call.
-The upload of a local approval uses it for two texts: `NEW_LOCAL_APPROVAL` (in `LOCAL_APPROVAL`) and
+Accepting a local approval uses it for two texts: `NEW_LOCAL_APPROVAL` (in `LOCAL_APPROVAL`) and
 `NEW_LOCAL_APPROVAL_FINAL` (in `FINAL`: the site can export now).
 
 ## Emails of the local approval
@@ -76,8 +76,9 @@ The upload of a local approval uses it for two texts: `NEW_LOCAL_APPROVAL` (in `
 | Type | When | Recipients |
 |---|---|---|
 | `LOCAL_APPROVAL_STARTED` | `CENTRAL_APPROVAL` -> `LOCAL_APPROVAL` | approval contacts (with the form: `attachment_files: ["FORM"]`), creator, bridgehead admins |
-| `NEW_LOCAL_APPROVAL` | local approval uploaded in `LOCAL_APPROVAL` | creator, bridgehead admin of the site, project manager admins |
-| `NEW_LOCAL_APPROVAL_FINAL` | local approval uploaded in `FINAL` | creator, bridgehead admin of the site, project manager admins |
+| `NEW_LOCAL_APPROVAL` | local approval accepted in `LOCAL_APPROVAL` | creator, bridgehead admin of the site, project manager admins |
+| `NEW_LOCAL_APPROVAL_FINAL` | local approval accepted in `FINAL` | creator, bridgehead admin of the site, project manager admins |
+| `LOCAL_APPROVAL_REJECTED` | local approval rejected | creator, bridgehead admin of the site, project manager admins |
 
 ## Emails of the central approval
 

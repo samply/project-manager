@@ -5,7 +5,16 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
+### Added
+- Local approval with a decision per site, no longer only a document (`LocalApprovalState` in `project_bridgehead`:
+  `CREATED`, `ACCEPTED`, `REJECTED`; migration `V007`, sites with a local approval document become `ACCEPTED`):
+  `/local-approval/accept` and `/local-approval/reject`, with the document (required for the applicant, optional for
+  the site's bridgehead admin and the project manager admin); each change is stored as a notification. The query of a
+  site that rejected cannot be sent, until it accepts. New email `LOCAL_APPROVAL_REJECTED`; `NEW_LOCAL_APPROVAL` and
+  `NEW_LOCAL_APPROVAL_FINAL` are sent when the site accepts. Only with `ENABLE_LOCAL_APPROVAL=true` (ops plan P90,
+  wiki CCE-74)
 ### Changed
+- `/local-approval/upload` only adds a document: it neither approves the site nor sends an email
 - One email per person and action: someone who is a recipient several times (several roles, sites or email types) gets
   only one email, also when the templates differ; before, only emails with the same template were merged. Approval
   contacts still get one per site (`docs/emails.md`; ops plan P73)
